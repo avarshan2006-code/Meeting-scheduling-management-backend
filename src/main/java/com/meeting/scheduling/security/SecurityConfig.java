@@ -4,6 +4,9 @@ package com.meeting.scheduling.security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -13,6 +16,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
@@ -35,7 +39,6 @@ public class SecurityConfig {
     @Bean
     public AuthenticationManager authenticationManager(
             AuthenticationConfiguration configuration) throws Exception {
-
         return configuration.getAuthenticationManager();
     }
 
@@ -45,36 +48,49 @@ public class SecurityConfig {
             HttpSecurity http) throws Exception {
 
         http
-                // Disable CSRF for stateless JWT authentication
-                .csrf(csrf -> csrf.disable())
+            // Disable CSRF for stateless JWT authentication
+            .csrf(csrf -> csrf.disable())
 
-                // Stateless session management
-                .sessionManagement(session -> session.sessionCreationPolicy(
-                        SessionCreationPolicy.STATELESS))
+            // Stateless session management
+            .sessionManagement(session ->
+                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-                // Authorization rules
-                .authorizeHttpRequests(auth -> auth
+            // Return 401 when authentication is missing
+            .exceptionHandling(exception -> exception
+                .authenticationEntryPoint(
+                    new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
+                )
+            )
 
-                        // Swagger UI and OpenAPI documentation
-                        .requestMatchers(
-                                "/swagger-ui.html",
-                                "/swagger-ui/**",
-                                "/v3/api-docs",
-                                "/v3/api-docs/**")
-                        .permitAll()
+            // Authorization rules
+            .authorizeHttpRequests(auth -> auth
 
-                        // Registration and login
-                        .requestMatchers(
-                                "/api/auth/**")
-                        .permitAll()
+                // Public root URL and test endpoint
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/", "/test-public"
+                ).permitAll()
 
-                        // All remaining APIs require authentication
-                        .anyRequest().authenticated())
+                // Swagger UI and OpenAPI documentation
+                .requestMatchers(
+                    "/swagger-ui.html",
+                    "/swagger-ui/**",
+                    "/v3/api-docs",
+                    "/v3/api-docs/**"
+                ).permitAll()
 
-                // JWT authentication filter
-                .addFilterBefore(
-                        jwtAuthenticationFilter,
-                        UsernamePasswordAuthenticationFilter.class);
+                // Registration and login
+                .requestMatchers("/api/auth/**").permitAll()
+
+                // All remaining APIs require authentication
+                .anyRequest().authenticated()
+            )
+
+            // Add JWT authentication filter
+            .addFilterBefore(
+                jwtAuthenticationFilter,
+                UsernamePasswordAuthenticationFilter.class
+            );
 
         return http.build();
     }
