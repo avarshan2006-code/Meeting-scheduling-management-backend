@@ -52,10 +52,12 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-                List.of("http://localhost:5173")
-        );
-
+       configuration.setAllowedOrigins(
+    List.of(
+        "http://localhost:5173",
+        "https://meeting-scheduling-management-frontend.onrender.com"
+    )
+);
         configuration.setAllowedMethods(
                 List.of(
                         "GET", "POST", "PUT",
