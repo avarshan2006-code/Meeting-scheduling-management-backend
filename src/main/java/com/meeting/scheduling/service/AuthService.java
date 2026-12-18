@@ -36,10 +36,17 @@ public class AuthService {
                     "Invalid user role");
         }
 
-        // Encrypt password before saving
         user.setPassword(
                 passwordEncoder.encode(user.getPassword()));
 
         return userRepository.save(user);
+    }
+
+    // Retrieve user by email
+    public User getUserByEmail(String email) {
+
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "User not found"));
     }
 }

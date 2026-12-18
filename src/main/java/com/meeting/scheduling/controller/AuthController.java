@@ -68,13 +68,20 @@ public class AuthController {
                         request.email(),
                         request.password()));
 
-        String token = jwtService.generateToken(request.email());
+        // Retrieve authenticated user from MongoDB
+        User user = authService.getUserByEmail(request.email());
+
+        // Generate JWT containing email and role
+        String token = jwtService.generateToken(user);
 
         return ResponseEntity.ok(
                 Map.of(
                         "message", "Login successful",
                         "token", token,
-                        "tokenType", "Bearer"));
+                        "tokenType", "Bearer",
+                        "email", user.getEmail(),
+                        "name", user.getName(),
+                        "role", user.getRole()));
     }
 
     // Registration DTO

@@ -8,6 +8,8 @@ import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import com.meeting.scheduling.model.User;
+
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
@@ -27,34 +29,38 @@ public class JwtService {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    // Generate JWT token
-    public String generateToken(String email) {
+    // Generate JWT token with email and role
+    public String generateToken(User user) {
 
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expiration);
 
         return Jwts.builder()
-                .subject(email)
+                .subject(user.getEmail())
+                .claim("role", user.getRole())
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(getSigningKey())
                 .compact();
     }
 
-    // Extract email from token
+    // Extract email
     public String extractEmail(String token) {
         return extractAllClaims(token).getSubject();
+    }
+
+    // Extract role
+    public String extractRole(String token) {
+        return extractAllClaims(token).get("role", String.class);
     }
 
     // Validate token
     public boolean isTokenValid(String token, String email) {
         try {
-            String extractedEmail = extractEmail(token);
+            Claims claims = extractAllClaims(token);
 
-            return extractedEmail.equals(email)
-                    && extractAllClaims(token)
-                            .getExpiration()
-                            .after(new Date());
+            return claims.getSubject().equals(email)
+                    && claims.getExpiration().after(new Date());
 
         } catch (Exception exception) {
             return false;
